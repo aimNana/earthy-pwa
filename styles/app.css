@@ -237,6 +237,7 @@ body {
   justify-content: center;
   cursor: pointer;
   padding: 0;
+  flex-shrink: 0;
 }
 
 .avatar-circle-btn {

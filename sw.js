@@ -1,4 +1,4 @@
-const CACHE_NAME = 'earthy-cache-v8';
+const CACHE_NAME = 'earthy-cache-v9';
 
 const APP_SHELL = [
   './',
