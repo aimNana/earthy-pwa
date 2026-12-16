@@ -45,8 +45,17 @@ const appState = {
   selectedCalDayISO: todayISO(),
   editingDayISO: null,
   pendingBackupEnvelope: null,
-  pendingBackupPlainData: null
+  pendingBackupPlainData: null,
+  deferredInstallPrompt: null,
+  isAppInstalled: false,
+  installBannerDismissed: false
 };
+
+try {
+  appState.installBannerDismissed = sessionStorage.getItem('earthy_install_dismissed') === '1';
+} catch {
+  // Ignore sessionStorage restrictions
+}
 
 function $(id) {
   return document.getElementById(id);
@@ -170,6 +179,94 @@ function renderActiveView() {
   if ($('calendar-dialog').open) renderCalendarView(derived);
 }
 
+/* ---------- PWA Install Prompt & Standalone Detection ---------- */
+
+function isRunningStandalone() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function detectInstallPlatform() {
+  const ua = navigator.userAgent || '';
+  if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+    return 'ios';
+  }
+  if (/Android/i.test(ua)) return 'android';
+  return 'desktop';
+}
+
+function updateInstallUi() {
+  const standalone = isRunningStandalone() || appState.isAppInstalled;
+  $('menu-install-app').hidden = standalone;
+  $('install-pwa-banner').hidden = standalone || appState.installBannerDismissed;
+}
+
+function openInstallGuideDialog() {
+  const platform = detectInstallPlatform();
+  const intro = $('install-dialog-intro');
+  const stepsList = $('install-dialog-steps');
+  stepsList.replaceChildren();
+
+  let steps;
+  if (platform === 'ios') {
+    intro.textContent = 'Su iPhone e iPad puoi aggiungere Earthy alla schermata Home in 3 tocchi:';
+    steps = [
+      'Apri questa pagina in Safari (se stai usando un altro browser, copiala in Safari).',
+      'Tocca il pulsante Condividi (il quadrato con la freccia verso l’alto).',
+      'Scorri e tocca “Aggiungi alla schermata Home”, poi conferma con “Aggiungi”.'
+    ];
+  } else if (platform === 'android') {
+    intro.textContent = 'Su Android puoi installare Earthy come app a schermo intero dal menu del browser:';
+    steps = [
+      'Apri il menu del browser (⋮ in alto a destra su Chrome).',
+      'Tocca “Installa app” oppure “Aggiungi a schermata Home”.',
+      'Conferma su “Installa”: troverai l’icona di Earthy tra le tue app.'
+    ];
+  } else {
+    intro.textContent = 'Puoi installare Earthy sul computer (o riaprirla dall’icona dedicata se l’hai già installata):';
+    steps = [
+      'Su Chrome o Edge clicca sull’icona “Installa” a destra nella barra degli indirizzi.',
+      'Su Safari su Mac scegli File → Aggiungi al Dock.',
+      'Dopo l’installazione Earthy si apre in una finestra dedicata e funziona anche offline.'
+    ];
+  }
+
+  for (const text of steps) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    stepsList.appendChild(li);
+  }
+  $('install-pwa-dialog').showModal();
+}
+
+async function triggerPwaInstall() {
+  closeProfileMenu();
+  if (isRunningStandalone()) {
+    updateInstallUi();
+    return;
+  }
+  if (appState.deferredInstallPrompt) {
+    const promptEvent = appState.deferredInstallPrompt;
+    appState.deferredInstallPrompt = null;
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice?.outcome === 'accepted') {
+        appState.isAppInstalled = true;
+        updateInstallUi();
+        showToast('Earthy installata sul dispositivo');
+      }
+    } catch {
+      openInstallGuideDialog();
+    }
+    return;
+  }
+  openInstallGuideDialog();
+}
+
 function renderHeaderStatus({ today }) {
   const todayEntry = appState.data.days[today];
   const latestMood = getLatestDayMood(todayEntry);
@@ -194,6 +291,7 @@ function renderHeaderStatus({ today }) {
   $('menu-user-name').textContent = displayName;
   $('menu-pin-badge').textContent = appState.pinEnabled ? 'On' : 'Off';
   $('menu-lock-now').hidden = !appState.pinEnabled;
+  updateInstallUi();
 }
 
 function renderTodayView(derived) {
@@ -1398,7 +1496,38 @@ function bindEvents() {
   $('menu-open-cycle').addEventListener('click', openCycleSettingsDialog);
   $('menu-open-pin').addEventListener('click', openPinSettingsDialog);
   $('menu-open-backup').addEventListener('click', openBackupMenuDialog);
+  $('menu-install-app').addEventListener('click', triggerPwaInstall);
   $('menu-lock-now').addEventListener('click', lockAppNow);
+
+  // PWA Install Banner & Guide Dialog
+  $('install-pwa-btn').addEventListener('click', triggerPwaInstall);
+  $('install-pwa-dismiss').addEventListener('click', () => {
+    appState.installBannerDismissed = true;
+    try {
+      sessionStorage.setItem('earthy_install_dismissed', '1');
+    } catch {
+      // Ignore sessionStorage restrictions
+    }
+    updateInstallUi();
+  });
+  $('install-dialog-close').addEventListener('click', () => $('install-pwa-dialog').close());
+  $('install-dialog-ok').addEventListener('click', () => $('install-pwa-dialog').close());
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    appState.deferredInstallPrompt = e;
+    updateInstallUi();
+  });
+  window.addEventListener('appinstalled', () => {
+    appState.deferredInstallPrompt = null;
+    appState.isAppInstalled = true;
+    updateInstallUi();
+    showToast('Earthy installata!');
+  });
+  const standaloneMq = window.matchMedia('(display-mode: standalone)');
+  if (typeof standaloneMq.addEventListener === 'function') {
+    standaloneMq.addEventListener('change', updateInstallUi);
+  }
   $('menu-wipe-data').addEventListener('click', () => {
     closeProfileMenu();
     $('wipe-dialog').showModal();
@@ -1594,6 +1723,7 @@ function bindEvents() {
 async function init() {
   setupDialogFallbacks();
   bindEvents();
+  updateInstallUi();
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {
