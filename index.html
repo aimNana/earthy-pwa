@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="theme-color" content="#F7ECCD" />
+  <meta name="description" content="Earthy — Diario privato del ciclo mestruale e delle sue 4 fasi, 100% locale e offline." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Earthy" />
+  <title>Earthy — Ciclo &amp; Fasi</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles/app.css" />
+</head>
+<body>
+  <!-- Optional PIN Lock Screen -->
+  <main id="lock-screen" class="lock-screen" hidden>
+    <div class="lock-card card">
+      <img src="./icons/icon.svg" alt="Logo Earthy" class="lock-logo" width="64" height="64" />
+      <h1 class="brand-serif lock-title">Earthy</h1>
+      <p class="muted-copy">I tuoi dati sono cifrati in locale. Inserisci il PIN per sbloccare.</p>
+      <form id="unlock-form" class="stack-form">
+        <label class="field-label" for="unlock-pin-input">PIN</label>
+        <input id="unlock-pin-input" type="password" inputmode="numeric" autocomplete="current-password" class="input-field" placeholder="••••" required />
+        <p id="unlock-error" class="form-error" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-full">Sblocca</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- First-Launch Welcome Name Screen -->
+  <main id="welcome-screen" class="welcome-screen" hidden>
+    <div class="welcome-top">
+      <button id="welcome-skip-btn" type="button" class="btn btn-ghost btn-xs">Salta</button>
+    </div>
+    <div class="welcome-center">
+      <img src="./icons/icon.svg" alt="Logo Earthy" class="welcome-logo" width="72" height="72" />
+      <span class="eyebrow">BENVENUTA IN EARTHY</span>
+      <h1 class="welcome-title brand-serif">Come vuoi essere chiamata?</h1>
+      <form id="welcome-form" class="welcome-form">
+        <label class="sr-only" for="welcome-name-input">Il tuo nome o soprannome</label>
+        <input id="welcome-name-input" type="text" maxlength="32" class="input-field welcome-input" placeholder="Il tuo nome o soprannome..." autocomplete="given-name" />
+        <button type="submit" class="btn btn-primary btn-full">Continua</button>
+      </form>
+    </div>
+    <div class="welcome-spacer" aria-hidden="true"></div>
+  </main>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell" hidden>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-wrap">
+          <img src="./icons/icon.svg" alt="" class="brand-icon" width="28" height="28" />
+          <span class="brand-name brand-serif">Earthy</span>
+        </div>
+        <div class="header-actions">
+          <button id="header-mood-btn" type="button" class="mood-header-pill" aria-label="Registra mood di oggi">
+            <span id="header-mood-icon" class="mood-header-icon"></span>
+            <span id="header-mood-label">+ Mood</span>
+          </button>
+          <button id="open-calendar-btn" type="button" class="icon-circle-btn" aria-label="Apri calendario">
+            <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="11" rx="2.5" stroke="currentColor" stroke-width="1.5" />
+              <path d="M2 6.5H14M5.5 1.8V4M10.5 1.8V4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button id="profile-menu-btn" type="button" class="avatar-circle-btn" popovertarget="profile-menu" aria-label="Apri menu profilo e impostazioni" aria-haspopup="menu">
+            <span id="header-avatar-initial">E</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- WhatsApp-Style Floating Profile & Settings Dropdown -->
+    <div id="profile-menu" popover="auto" class="profile-popover" role="menu" aria-label="Menu profilo e impostazioni">
+      <div class="profile-menu-identity">
+        <span id="menu-avatar-initial" class="menu-avatar-circle" aria-hidden="true">E</span>
+        <div class="menu-identity-copy">
+          <strong id="menu-user-name" class="brand-serif">Earthy</strong>
+          <span class="muted-copy">Dati 100% locali</span>
+        </div>
+      </div>
+
+      <button id="menu-open-profile" type="button" class="profile-menu-item" role="menuitem">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <circle cx="9" cy="6" r="3" stroke="currentColor" stroke-width="1.5" />
+          <path d="M3.5 15C3.5 12.2 6 10.5 9 10.5C12 10.5 14.5 12.2 14.5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <span class="menu-item-label">Nome e profilo</span>
+      </button>
+
+      <button id="menu-open-cycle" type="button" class="profile-menu-item" role="menuitem">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M3 5H15M3 9H15M3 13H15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          <circle cx="7" cy="5" r="1.5" fill="#FCF7EA" stroke="currentColor" stroke-width="1.4" />
+          <circle cx="12" cy="9" r="1.5" fill="#FCF7EA" stroke="currentColor" stroke-width="1.4" />
+          <circle cx="8" cy="13" r="1.5" fill="#FCF7EA" stroke="currentColor" stroke-width="1.4" />
+        </svg>
+        <span class="menu-item-label">Ciclo e tag sintomi</span>
+      </button>
+
+      <button id="menu-open-pin" type="button" class="profile-menu-item" role="menuitem">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M9 2.2L14.5 4.5V8.8C14.5 12.2 12.1 15 9 16C5.9 15 3.5 12.2 3.5 8.8V4.5L9 2.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        </svg>
+        <span class="menu-item-label">Privacy e PIN</span>
+        <span id="menu-pin-badge" class="menu-pill-tag">Off</span>
+      </button>
+
+      <button id="menu-open-backup" type="button" class="profile-menu-item" role="menuitem">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M9 3V11M9 11L6 8M9 11L12 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M3.5 12.5V14.5H14.5V12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <span class="menu-item-label">Backup cifrato</span>
+      </button>
+
+      <div class="profile-menu-divider" role="separator"></div>
+
+      <button id="menu-lock-now" type="button" class="profile-menu-item" role="menuitem" hidden>
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <rect x="4" y="8" width="10" height="7" rx="2" stroke="currentColor" stroke-width="1.5" />
+          <path d="M6.5 8V5.8C6.5 4.3 7.6 3.2 9 3.2C10.4 3.2 11.5 4.3 11.5 5.8V8" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+        <span class="menu-item-label">Blocca app</span>
+        <span class="menu-pill-tag">PIN</span>
+      </button>
+
+      <button id="menu-wipe-data" type="button" class="profile-menu-item profile-menu-danger" role="menuitem">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M3.5 5H14.5M7 5V3.2H11V5M5.5 5L6.2 14.5H11.8L12.5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="menu-item-label">Elimina dati locali</span>
+      </button>
+    </div>
+
+    <main class="app-main">
+      <!-- TAB 1: OGGI -->
+      <section class="tab-view" data-view="today" aria-label="Oggi">
+        <div id="onboarding-card" class="card onboarding-card" hidden>
+          <h1 class="section-title">Inizia con i tuoi cicli</h1>
+          <p class="muted-copy">Inserisci le date degli ultimi 3–6 cicli per avere subito stime precise, oppure registra la mestruazione di oggi.</p>
+          <div class="btn-row">
+            <button id="onboarding-past-btn" type="button" class="btn btn-primary btn-sm">Inserisci ultimi cicli</button>
+            <button id="onboarding-today-btn" type="button" class="btn btn-secondary btn-sm">Registra flusso</button>
+          </div>
+        </div>
+
+        <section class="card ring-card" aria-label="Stato attuale del ciclo">
+          <div class="ring-card-bar">
+            <span class="eyebrow">Il tuo ciclo</span>
+            <span id="hero-phase-pill" class="phase-badge" hidden></span>
+          </div>
+          <div id="ring-host"></div>
+          <div id="today-status-card" class="today-status-banner" data-phase="none">
+            <h1 id="today-headline" class="today-headline"></h1>
+            <p id="today-subtitle" class="today-subtitle"></p>
+          </div>
+          <div class="quick-actions-row">
+            <button id="quick-period-btn" type="button" class="btn btn-primary">Registra mestruazione</button>
+          </div>
+          <p id="today-logged-summary" class="today-logged-summary" hidden></p>
+        </section>
+
+        <section id="today-symptoms-card" class="card today-symptoms-card" aria-label="Sintomi di oggi">
+          <div class="section-head-row">
+            <div>
+              <h2 class="section-title">Sintomi di oggi</h2>
+              <p id="today-symptoms-count" class="muted-copy">Tocca per salvare subito i sintomi di oggi</p>
+            </div>
+            <button id="today-manage-tags-btn" type="button" class="btn btn-ghost btn-xs">Gestisci</button>
+          </div>
+          <div id="today-symptoms-chips" class="chips-wrap" role="group" aria-label="Sintomi disponibili"></div>
+          <form id="today-add-symptom-form" class="today-add-symptom-form">
+            <label class="sr-only" for="today-new-symptom-input">Aggiungi un nuovo sintomo</label>
+            <input id="today-new-symptom-input" type="text" maxlength="28" class="input-field" placeholder="Nuovo sintomo (es. Nausea, Fame)..." />
+            <button type="submit" class="btn btn-secondary btn-sm">+ Aggiungi</button>
+          </form>
+        </section>
+
+        <section id="today-patterns-card" class="card pattern-hint-card" hidden>
+          <h2 class="section-title">Nei tuoi cicli passati</h2>
+          <ul id="today-patterns-list" class="hint-list"></ul>
+        </section>
+
+        <section id="syncing-card" class="card syncing-card" data-phase="follicular">
+          <div class="sync-head">
+            <div>
+              <span class="eyebrow">Cycle Syncing · Oggi per te</span>
+              <h2 id="sync-title" class="sync-title">Fase Follicolare</h2>
+            </div>
+            <button id="open-tips-tab-btn" type="button" class="btn btn-ghost btn-xs">Tutti i consigli ›</button>
+          </div>
+
+          <div class="home-tips-stack">
+            <button id="home-tip-eat" type="button" class="home-tip-card" data-kind="eat">
+              <span class="home-tip-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                  <path d="M4 15.5C10.5 15.5 16 10 16 4C9.5 4 4 9.5 4 15.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                  <path d="M4 15.5L11.5 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+              </span>
+              <span class="home-tip-copy">
+                <strong>Alimentazione</strong>
+                <span id="home-eat-desc"></span>
+              </span>
+              <span class="home-tip-chev" aria-hidden="true">›</span>
+            </button>
+
+            <button id="home-tip-move" type="button" class="home-tip-card" data-kind="move">
+              <span class="home-tip-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                  <path d="M2.5 11H5.5L8 5.5L12 14.5L14.5 11H17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="home-tip-copy">
+                <strong>Movimento</strong>
+                <span id="home-move-desc"></span>
+              </span>
+              <span class="home-tip-chev" aria-hidden="true">›</span>
+            </button>
+
+            <button id="home-tip-do" type="button" class="home-tip-card" data-kind="do">
+              <span class="home-tip-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                  <path d="M10 3L11.8 8.2L17 10L11.8 11.8L10 17L8.2 11.8L3 10L8.2 8.2L10 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="home-tip-copy">
+                <strong>Focus &amp; Cura</strong>
+                <span id="home-do-desc"></span>
+              </span>
+              <span class="home-tip-chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="hormones-card" class="card hormones-card" aria-label="Andamento ormonale stimato">
+          <div id="hormones-host"></div>
+        </section>
+      </section>
+
+      <!-- TAB 2: CONSIGLI -->
+      <section class="tab-view" data-view="tips" aria-label="Consigli" hidden>
+        <div class="tips-header-row">
+          <div>
+            <span class="eyebrow">Cycle Syncing</span>
+            <h1 class="page-title">Consigli</h1>
+          </div>
+          <span id="tips-day-badge" class="phase-badge" data-phase="follicular"></span>
+        </div>
+
+        <div id="tips-phase-switcher" class="phase-switcher-row" role="tablist" aria-label="Esplora consigli per fase">
+          <button type="button" class="phase-switch-btn" data-phase-btn="menstrual">Mestr.</button>
+          <button type="button" class="phase-switch-btn" data-phase-btn="follicular">Follicol.</button>
+          <button type="button" class="phase-switch-btn" data-phase-btn="ovulation">Ovulaz.</button>
+          <button type="button" class="phase-switch-btn" data-phase-btn="luteal_early">Luteale</button>
+        </div>
+
+        <section id="tips-context-card" class="card tips-context-card">
+          <div class="tips-context-head">
+            <span id="tips-context-eyebrow" class="eyebrow">Personalizzato su oggi</span>
+            <button id="tips-reset-phase-btn" type="button" class="btn btn-secondary btn-xs" hidden>Torna alla fase attuale</button>
+          </div>
+          <div id="tips-active-signals" class="chips-wrap" hidden></div>
+          <p id="tips-context-note" class="muted-copy"></p>
+        </section>
+
+        <div id="tips-guides-host" class="tips-guides-stack"></div>
+        <p id="tips-disclaimer" class="disclaimer-copy"></p>
+      </section>
+
+      <!-- TAB 3: ANALISI -->
+      <section class="tab-view" data-view="analytics" aria-label="Analisi" hidden>
+        <div id="analytics-host" class="analytics-stack"></div>
+      </section>
+    </main>
+
+    <!-- Floating 3-Tab Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Navigazione principale">
+      <button type="button" class="nav-tab-btn" data-tab="today" data-active="true" aria-current="page">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.7" />
+        </svg>
+        <span>Oggi</span>
+      </button>
+      <button type="button" class="nav-tab-btn" data-tab="tips" data-active="false">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 2.2L9.4 6.6L13.8 8L9.4 9.4L8 13.8L6.6 9.4L2.2 8L6.6 6.6L8 2.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        </svg>
+        <span>Consigli</span>
+      </button>
+      <button type="button" class="nav-tab-btn" data-tab="analytics" data-active="false">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 13V8M8 13V4M13 13V6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
+        <span>Analisi</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Full-Screen 12-Mood Check-in Modal -->
+  <dialog id="mood-dialog" class="mood-dialog" closedby="any" aria-labelledby="mood-dialog-title">
+    <div class="mood-dialog-inner">
+      <div class="mood-top-bar">
+        <span id="mood-dialog-date" class="eyebrow"></span>
+        <button id="mood-close-btn" type="button" class="icon-circle-btn" aria-label="Chiudi selezione mood">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <h1 id="mood-dialog-title" class="mood-heading brand-serif">In questo momento, come ti senti?</h1>
+      <div id="mood-grid" class="mood-grid" role="group" aria-label="Scegli il tuo stato d'animo"></div>
+    </div>
+  </dialog>
+
+  <!-- Options Screen 1: Nome e profilo -->
+  <dialog id="profile-dialog" class="modal-dialog" closedby="any" aria-labelledby="profile-dialog-title">
+    <div class="dialog-head">
+      <h1 id="profile-dialog-title" class="dialog-title">Nome e profilo</h1>
+      <button id="profile-close-btn" type="button" class="btn btn-ghost btn-xs">Chiudi</button>
+    </div>
+    <form id="profile-form" class="stack-form">
+      <div class="profile-preview-row">
+        <span id="profile-preview-avatar" class="profile-preview-avatar" aria-hidden="true">E</span>
+        <p class="muted-copy">Il tuo nome personalizza i saluti e compare come iniziale nel menu in alto.</p>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="profile-name-input">Come vuoi essere chiamata</label>
+        <input id="profile-name-input" type="text" maxlength="32" class="input-field" placeholder="Es. Domiziana" />
+      </div>
+      <label class="toggle-row" for="profile-mood-toggle">
+        <span>
+          <strong>Check-in mood all’apertura</strong>
+          <span class="muted-copy block-help">Chiede come ti senti la prima volta che apri l’app ogni giorno</span>
+        </span>
+        <input id="profile-mood-toggle" type="checkbox" class="toggle-input" />
+      </label>
+      <div class="dialog-foot">
+        <button type="submit" class="btn btn-primary">Salva profilo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Options Screen 2: Ciclo e tag sintomi -->
+  <dialog id="cycle-settings-dialog" class="modal-dialog" closedby="any" aria-labelledby="cycle-settings-title">
+    <div class="dialog-head">
+      <h1 id="cycle-settings-title" class="dialog-title">Ciclo e tag sintomi</h1>
+      <button id="cycle-settings-close-btn" type="button" class="btn btn-ghost btn-xs">Chiudi</button>
+    </div>
+    <div class="settings-modal-stack">
+      <div class="setting-row">
+        <div>
+          <strong>Cicli registrati</strong>
+          <p id="setting-cycles-count" class="muted-copy">0 cicli nello storico</p>
+        </div>
+        <button id="open-past-cycles-btn" type="button" class="btn btn-secondary btn-sm">Inserisci passati</button>
+      </div>
+      <div class="setting-row">
+        <label for="setting-luteal">
+          <strong>Fase luteale stimata (giorni)</strong>
+          <span class="muted-copy block-help">Di solito tra 12 e 15 giorni</span>
+        </label>
+        <input id="setting-luteal" type="number" min="10" max="17" class="input-field input-num" />
+      </div>
+      <div class="setting-row">
+        <label for="setting-default-cycle">
+          <strong>Durata ciclo predefinita</strong>
+          <span class="muted-copy block-help">Usata solo prima di avere 2 cicli</span>
+        </label>
+        <input id="setting-default-cycle" type="number" min="20" max="45" class="input-field input-num" />
+      </div>
+      <div class="setting-row">
+        <label for="setting-default-period">
+          <strong>Durata flusso predefinita</strong>
+          <span class="muted-copy block-help">Giorni stimati di mestruazione</span>
+        </label>
+        <input id="setting-default-period" type="number" min="2" max="10" class="input-field input-num" />
+      </div>
+      <div class="setting-row">
+        <div>
+          <strong>Sintomi e stati d’animo</strong>
+          <p class="muted-copy">Aggiungi tag o nascondi quelli che non usi</p>
+        </div>
+        <button id="open-tags-btn" type="button" class="btn btn-secondary btn-sm">Gestisci tag</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Options Screen 3: Privacy e PIN -->
+  <dialog id="pin-settings-dialog" class="modal-dialog" closedby="any" aria-labelledby="pin-settings-title">
+    <div class="dialog-head">
+      <h1 id="pin-settings-title" class="dialog-title">Privacy e PIN</h1>
+      <button id="pin-settings-close-btn" type="button" class="btn btn-ghost btn-xs">Chiudi</button>
+    </div>
+    <div class="settings-modal-stack">
+      <div class="pin-status-card">
+        <strong id="pin-status-title">PIN disattivato</strong>
+        <p id="pin-status-text" class="muted-copy">Accesso diretto all’apertura. Puoi attivare un PIN facoltativo per cifrare tutti i dati in locale con AES-GCM.</p>
+      </div>
+      <div class="btn-row">
+        <button id="pin-enable-btn" type="button" class="btn btn-primary btn-sm">Attiva PIN</button>
+        <button id="pin-change-btn" type="button" class="btn btn-secondary btn-sm" hidden>Cambia PIN</button>
+        <button id="pin-lock-now-btn" type="button" class="btn btn-secondary btn-sm" hidden>Blocca ora</button>
+        <button id="pin-remove-btn" type="button" class="btn btn-ghost btn-sm" hidden>Rimuovi PIN</button>
+      </div>
+      <p class="muted-copy">Nessun account, nessun tracker e nessuna richiesta esterna: tutti i dati restano in IndexedDB su questo dispositivo.</p>
+    </div>
+  </dialog>
+
+  <!-- Options Screen 4: Backup cifrato -->
+  <dialog id="backup-menu-dialog" class="modal-dialog" closedby="any" aria-labelledby="backup-menu-title">
+    <div class="dialog-head">
+      <h1 id="backup-menu-title" class="dialog-title">Backup e Dati</h1>
+      <button id="backup-menu-close-btn" type="button" class="btn btn-ghost btn-xs">Chiudi</button>
+    </div>
+    <div class="settings-modal-stack">
+      <p class="muted-copy">Esporta una copia JSON protetta da password prima di cambiare dispositivo o svuotare i dati del browser.</p>
+      <div class="btn-row">
+        <button id="backup-export-btn" type="button" class="btn btn-primary btn-sm">Esporta backup cifrato</button>
+        <button id="backup-import-btn" type="button" class="btn btn-secondary btn-sm">Importa backup</button>
+        <input id="backup-file-input" type="file" accept=".json,application/json" hidden />
+      </div>
+      <div class="danger-zone">
+        <button id="wipe-open-btn" type="button" class="btn btn-danger btn-sm">Elimina tutti i dati locali</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- On-Demand Calendar Modal -->
+  <dialog id="calendar-dialog" class="modal-dialog calendar-dialog" closedby="any" aria-labelledby="calendar-dialog-title">
+    <div class="dialog-head">
+      <h1 id="calendar-dialog-title" class="dialog-title">Calendario</h1>
+      <button id="calendar-close-btn" type="button" class="btn btn-ghost btn-xs">Chiudi</button>
+    </div>
+    <div id="calendar-host" class="calendar-host"></div>
+  </dialog>
+
+  <!-- Day Logger Modal (Bottom Sheet on mobile) -->
+  <dialog id="day-dialog" class="sheet-dialog" closedby="any" aria-labelledby="day-dialog-title">
+    <div class="dialog-head">
+      <div>
+        <h1 id="day-dialog-title" class="dialog-title"></h1>
+        <span id="day-dialog-phase" class="phase-badge" hidden></span>
+        <div class="day-date-nav">
+          <button id="day-prev-btn" type="button" class="btn btn-ghost btn-xs" aria-label="Giorno precedente">‹</button>
+          <input id="day-date-picker" type="date" class="input-field day-date-input" aria-label="Cambia data" />
+          <button id="day-next-btn" type="button" class="btn btn-ghost btn-xs" aria-label="Giorno successivo">›</button>
+        </div>
+      </div>
+      <button id="day-close-btn" type="button" class="btn btn-ghost btn-xs" aria-label="Chiudi finestra">Chiudi</button>
+    </div>
+
+    <div class="dialog-body">
+      <div class="field-group">
+        <span class="field-label">Flusso</span>
+        <div id="day-flow-group" class="chips-wrap"></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Energia</span>
+        <div id="day-energy-group" class="chips-wrap"></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Sintomi fisici</span>
+        <div id="day-symptoms-group" class="chips-wrap"></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Umore</span>
+        <div id="day-moods-group" class="chips-wrap"></div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="day-note-input">Note personali</label>
+        <textarea id="day-note-input" rows="3" class="input-field" placeholder="Appunti sulla giornata..."></textarea>
+      </div>
+    </div>
+
+    <div class="dialog-foot">
+      <button id="day-clear-btn" type="button" class="btn btn-ghost btn-sm">Svuota giorno</button>
+      <button id="day-save-btn" type="button" class="btn btn-primary">Salva giornata</button>
+    </div>
+  </dialog>
+
+  <!-- Period Start / Forgotten Period Recovery Modal -->
+  <dialog id="period-start-dialog" class="modal-dialog" closedby="any" aria-labelledby="period-start-title">
+    <h1 id="period-start-title" class="dialog-title">Registra mestruazione</h1>
+    <p class="muted-copy">Segna quando è iniziato il ciclo (anche se è successo qualche giorno fa) e fino a che giorno hai avuto flusso.</p>
+    <form id="period-start-form" class="stack-form">
+      <div class="field-group">
+        <span class="field-label">Quando è iniziato?</span>
+        <div id="period-quick-dates" class="chips-wrap">
+          <button type="button" class="chip-btn" data-offset="0">Oggi</button>
+          <button type="button" class="chip-btn" data-offset="-1">Ieri</button>
+          <button type="button" class="chip-btn" data-offset="-2">2 giorni fa</button>
+          <button type="button" class="chip-btn" data-offset="-3">3 giorni fa</button>
+        </div>
+      </div>
+
+      <div class="period-date-grid">
+        <div class="field-group">
+          <label class="field-label" for="period-start-date">Data inizio</label>
+          <input id="period-start-date" type="date" class="input-field" required />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="period-end-date">Fino al (incluso)</label>
+          <input id="period-end-date" type="date" class="input-field" required />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Intensità prevalente</span>
+        <div id="period-flow-group" class="chips-wrap"></div>
+      </div>
+
+      <p id="period-start-error" class="form-error" role="alert"></p>
+      <div class="dialog-foot">
+        <button id="period-start-cancel" type="button" class="btn btn-ghost">Annulla</button>
+        <button type="submit" class="btn btn-primary">Salva mestruazione</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Past Cycles Bulk Entry Modal -->
+  <dialog id="past-cycles-dialog" class="modal-dialog" closedby="any" aria-labelledby="past-cycles-title">
+    <h1 id="past-cycles-title" class="dialog-title">Inserisci cicli passati</h1>
+    <p class="muted-copy">Inserisci la data di inizio e i giorni di flusso degli ultimi 3–6 cicli per calibrare subito le previsioni.</p>
+    <form id="past-cycles-form" class="stack-form">
+      <div class="past-cycles-head">
+        <span>Data inizio</span>
+        <span>Giorni flusso</span>
+        <span></span>
+      </div>
+      <div id="past-cycles-rows" class="past-cycles-rows"></div>
+      <button id="past-add-row-btn" type="button" class="btn btn-ghost btn-sm">+ Aggiungi un altro ciclo</button>
+      <p id="past-cycles-error" class="form-error" role="alert"></p>
+      <div class="dialog-foot">
+        <button id="past-cancel-btn" type="button" class="btn btn-ghost">Annulla</button>
+        <button type="submit" class="btn btn-primary">Salva cicli</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Custom Tags Modal -->
+  <dialog id="tags-dialog" class="modal-dialog" closedby="any" aria-labelledby="tags-dialog-title">
+    <div class="dialog-head">
+      <h1 id="tags-dialog-title" class="dialog-title">Gestisci tag</h1>
+      <button id="tags-close-btn" type="button" class="btn btn-ghost btn-xs">Chiudi</button>
+    </div>
+    <form id="new-tag-form" class="inline-add-form">
+      <input id="new-tag-input" type="text" maxlength="28" class="input-field" placeholder="Nuovo sintomo o umore..." required />
+      <select id="new-tag-type" class="input-field" aria-label="Categoria tag">
+        <option value="symptom">Sintomo</option>
+        <option value="mood">Umore</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Aggiungi</button>
+    </form>
+    <div class="tags-section">
+      <h2>Sintomi</h2>
+      <div id="tags-symptoms-list" class="tags-manage-list"></div>
+    </div>
+    <div class="tags-section">
+      <h2>Umore</h2>
+      <div id="tags-moods-list" class="tags-manage-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Medical Report Modal -->
+  <dialog id="report-dialog" class="modal-dialog report-dialog" closedby="any" aria-labelledby="report-dialog-title">
+    <div class="dialog-head">
+      <h1 id="report-dialog-title" class="dialog-title">Report Medico (12 mesi)</h1>
+      <button id="report-close-btn" type="button" class="btn btn-ghost btn-xs">Chiudi</button>
+    </div>
+    <div id="report-body" class="report-body"></div>
+    <div class="dialog-foot">
+      <button id="report-print-btn" type="button" class="btn btn-primary">Stampa / Salva PDF</button>
+    </div>
+  </dialog>
+
+  <!-- Optional PIN Config Modal -->
+  <dialog id="pin-dialog" class="modal-dialog" closedby="closerequest" aria-labelledby="pin-dialog-title">
+    <h1 id="pin-dialog-title" class="dialog-title">Configura PIN</h1>
+    <p id="pin-dialog-desc" class="muted-copy"></p>
+    <form id="pin-form" class="stack-form">
+      <label class="field-label" for="pin-new-input">PIN (minimo 4 caratteri)</label>
+      <input id="pin-new-input" type="password" inputmode="numeric" class="input-field" autocomplete="new-password" required />
+      <div id="pin-confirm-wrap">
+        <label class="field-label" for="pin-confirm-input">Conferma PIN</label>
+        <input id="pin-confirm-input" type="password" inputmode="numeric" class="input-field" autocomplete="new-password" />
+      </div>
+      <p id="pin-dialog-error" class="form-error" role="alert"></p>
+      <div class="dialog-foot">
+        <button id="pin-cancel-btn" type="button" class="btn btn-ghost">Annulla</button>
+        <button id="pin-submit-btn" type="submit" class="btn btn-primary">Salva PIN</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Encrypted Backup Export Modal -->
+  <dialog id="backup-export-dialog" class="modal-dialog" closedby="closerequest" aria-labelledby="backup-export-title">
+    <h1 id="backup-export-title" class="dialog-title">Esporta backup cifrato</h1>
+    <p class="muted-copy">Scegli una password per proteggere il file di backup JSON. Ti servirà per ripristinarlo.</p>
+    <form id="backup-export-form" class="stack-form">
+      <label class="field-label" for="backup-export-pass">Password backup</label>
+      <input id="backup-export-pass" type="password" class="input-field" autocomplete="new-password" required />
+      <label class="field-label" for="backup-export-confirm">Conferma password</label>
+      <input id="backup-export-confirm" type="password" class="input-field" autocomplete="new-password" required />
+      <p id="backup-export-error" class="form-error" role="alert"></p>
+      <div class="dialog-foot">
+        <button id="backup-export-cancel" type="button" class="btn btn-ghost">Annulla</button>
+        <button type="submit" class="btn btn-primary">Scarica backup</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Encrypted Backup Import Modal -->
+  <dialog id="backup-import-dialog" class="modal-dialog" closedby="closerequest" aria-labelledby="backup-import-title">
+    <h1 id="backup-import-title" class="dialog-title">Ripristina backup</h1>
+    <p id="backup-import-desc" class="muted-copy"></p>
+    <form id="backup-import-form" class="stack-form">
+      <div id="backup-import-pass-wrap">
+        <label class="field-label" for="backup-import-pass">Password del backup</label>
+        <input id="backup-import-pass" type="password" class="input-field" autocomplete="current-password" />
+      </div>
+      <p id="backup-import-error" class="form-error" role="alert"></p>
+      <div class="dialog-foot">
+        <button id="backup-import-cancel" type="button" class="btn btn-ghost">Annulla</button>
+        <button type="submit" class="btn btn-primary">Ripristina dati</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Wipe Confirmation Modal -->
+  <dialog id="wipe-dialog" class="modal-dialog" closedby="closerequest" aria-labelledby="wipe-dialog-title">
+    <h1 id="wipe-dialog-title" class="dialog-title">Eliminare tutti i dati?</h1>
+    <p class="muted-copy">Questa azione cancella definitivamente lo storico, i sintomi e le impostazioni salvate su questo dispositivo.</p>
+    <form method="dialog" class="dialog-foot">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Annulla</button>
+      <button type="submit" value="confirm" class="btn btn-danger">Elimina tutto</button>
+    </form>
+  </dialog>
+
+  <!-- Print-only Medical Report Container -->
+  <div id="print-report-root" class="print-report-root" aria-hidden="true"></div>
+
+  <!-- Feedback Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" data-open="false"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
